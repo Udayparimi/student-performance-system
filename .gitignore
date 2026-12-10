@@ -1,0 +1,4 @@
+__pycache__/
+.venv/
+student_performance.db
+student_performance.db-*
