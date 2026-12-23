@@ -9,8 +9,12 @@ python -m pip install -r requirements.txt
 python -m streamlit run student.py
 ```
 
-The app creates `student_performance.db` from the supplied CSV on first run.
+Each session starts with a private, temporary copy of the sample dataset. For persistent storage on a trusted single-user computer, set `STUDENT_DB_PATH` to a private SQLite path outside the repository. Existing database files remain intact. Never enable shared storage on a public server because this teaching app has no access controls.
 
 ## Dataset
 
 `StudentPerformanceFactors.csv` matches [Student Performance Factors](https://doi.org/10.5281/zenodo.18338186), published by Yu Chao under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+## Compare groups
+
+Open **Visualization** and choose filters in the sidebar. The selection cards compare the group's average score, attendance and study hours with the whole dataset. Expand **Compare and download group statistics** to change the grouping and save a CSV containing counts and averages plus the median exam score. Compare group sizes before interpreting differences.

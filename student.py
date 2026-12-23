@@ -1,4 +1,6 @@
 import os
+import tempfile
+from pathlib import Path
 import sqlite3
 from contextlib import closing
 
@@ -7,8 +9,7 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
-CSV_FILE = "StudentPerformanceFactors.csv"
-DB_FILE = "student_performance.db"
+CSV_FILE = Path(__file__).with_name("StudentPerformanceFactors.csv")
 TEXT_MISSING = ["Teacher_Quality", "Parental_Education_Level", "Distance_from_Home"]
 MAIN_CHOICES = ["Parental_Involvement", "Access_to_Resources", "Motivation_Level"]
 EXTRA_NUMBERS = ["Previous_Scores", "Sleep_Hours", "Tutoring_Sessions", "Physical_Activity"]
@@ -43,7 +44,15 @@ CREATE TABLE IF NOT EXISTS student (
 """
 
 st.set_page_config(page_title="Student Performance System", layout="wide")
-st.title("Student Performance Analysis and Management System")
+st.title("Student performance")
+st.caption("Explore exam results, compare groups or manage a practice dataset.")
+if "student_storage" not in st.session_state:
+    st.session_state.student_storage = tempfile.TemporaryDirectory(prefix="student-demo-")
+DB_FILE = os.environ.get("STUDENT_DB_PATH") or str(Path(st.session_state.student_storage.name) / "student.db")
+if os.environ.get("STUDENT_DB_PATH"):
+    st.warning("Shared database enabled. All visitors can access and change these records.")
+else:
+    st.caption("Changes stay in this session. Use sample data only.")
 
 if not os.path.exists(CSV_FILE):
     st.error(f"Place '{CSV_FILE}' in the folder where you run this app.")
@@ -199,7 +208,25 @@ elif module == "Visualization":
         st.warning("No students match these filters. Select at least one value in each filter.")
         st.stop()
 
-    st.write(f"Charts and tables below show {len(filtered)} filtered students.")
+    st.subheader("Selected students compared with the full dataset")
+    st.caption(f"{len(filtered):,} of {len(df):,} students match the filters. Deltas compare group averages.")
+    metrics = [("Exam score", "Exam_Score", "", "points"),
+               ("Attendance", "Attendance", "%", "pp"),
+               ("Study hours", "Hours_Studied", "", "hours")]
+    for area, (label, col, suffix, unit) in zip(st.columns(3), metrics):
+        mean = filtered[col].mean()
+        area.metric(label, f"{mean:.2f}{suffix}", f"{mean - df[col].mean():+.2f} {unit}", delta_color="off")
+    st.caption("Attendance differences use percentage points (pp). Group differences do not establish cause.")
+    with st.expander("Compare and download group statistics"):
+        group = st.selectbox("Group the selection by", ["Gender"] + MAIN_CHOICES,
+                             format_func=lambda name: name.replace("_", " "))
+        summary = filtered.groupby(group, observed=True).agg(
+            Students=("Exam_Score", "size"), Mean_score=("Exam_Score", "mean"),
+            Median_score=("Exam_Score", "median"), Attendance_pct=("Attendance", "mean"),
+            Study_hours=("Hours_Studied", "mean")).round(2).reset_index()
+        st.dataframe(summary, hide_index=True)
+        st.download_button("Download group summary", summary.to_csv(index=False).encode("utf-8-sig"),
+                           file_name="student-groups.csv", mime="text/csv")
     left, right = st.columns(2)
 
     with left:
