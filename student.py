@@ -44,15 +44,41 @@ CREATE TABLE IF NOT EXISTS student (
 """
 
 st.set_page_config(page_title="Student Performance System", layout="wide")
-st.title("Student performance")
-st.caption("Explore exam results, compare groups or manage a practice dataset.")
+st.html("""
+<style>
+.stMainBlockContainer {padding-top:4.5rem;max-width:1240px;}
+.student-head {padding:22px 26px;border-radius:18px;background:#172f49;color:#edf8ff;}
+.student-head span {font:700 .74rem system-ui;letter-spacing:.13em;color:#9edfd6;}
+.student-head h1 {font-size:clamp(1.85rem,4vw,2.6rem);letter-spacing:-.04em;color:white;padding:4px 0;}
+[data-testid="stMetric"] {padding:14px 18px;border:1px solid #60859966;border-radius:14px;}
+[data-testid="stMetricValue"] {font-variant-numeric:tabular-nums;}
+@media(max-width:550px){.stMainBlockContainer{padding:4rem 1rem 3rem;}.student-head{padding:16px;}}
+@media(prefers-color-scheme:light){[data-testid="stCaptionContainer"] p {color:#4c6275;}}
+.student-head{padding:14px 20px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.student-head h1{font:650 clamp(1.35rem,3vw,2rem)/1.2 system-ui;margin:0!important;padding:0!important}
+.student-head span{order:2;font-size:10px}
+.cohort-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;}
+.cohort-grid section{min-width:0;padding:14px;border-radius:12px;border:1px solid #c5d8df;color:#17394b;background:#f2f7fa;}
+.cohort-grid section:first-child{background:#def3ec;}
+.cohort-grid b,.cohort-grid small{display:block;font-size:13px}
+.cohort-grid strong{font:650 clamp(18px,3vw,30px)/1.5 system-ui;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.cohort-grid small{color:#355369}
+@media(max-width:580px){
+.student-head span{display:none}.student-head{padding:13px}
+.cohort-grid{gap:5px}.cohort-grid section{padding:9px 6px}
+.cohort-grid b,.cohort-grid small{font-size:11px}
+.stMainBlockContainer [data-testid="stVerticalBlock"]{gap:.5rem}
+}
+</style>
+<header class="student-head"><span>ACADEMIC ANALYSIS</span><h1>Student performance</h1></header>
+""")
+
 if "student_storage" not in st.session_state:
     st.session_state.student_storage = tempfile.TemporaryDirectory(prefix="student-demo-")
 DB_FILE = os.environ.get("STUDENT_DB_PATH") or str(Path(st.session_state.student_storage.name) / "student.db")
 if os.environ.get("STUDENT_DB_PATH"):
     st.warning("Shared database enabled. All visitors can access and change these records.")
-else:
-    st.caption("Changes stay in this session. Use sample data only.")
+
 
 if not os.path.exists(CSV_FILE):
     st.error(f"Place '{CSV_FILE}' in the folder where you run this app.")
@@ -147,6 +173,7 @@ def student_form(key, button, current):
 
 
 def show_chart(fig):
+    fig.set_layout_engine("constrained")
     st.pyplot(fig)
     plt.close(fig)
 
@@ -156,9 +183,11 @@ create_database()
 module = st.sidebar.radio("Module", ["Data Analysis", "Visualization", "Database Management"])
 
 if module == "Database Management":
+    if not os.environ.get("STUDENT_DB_PATH"):
+        st.caption("Session only · Changes expire when you leave. Use sample data only.")
     st.info("This practice database starts with a copy of the sample CSV. Edits only affect SQLite. The analysis and charts keep using the original CSV.")
 else:
-    st.caption("Source · Original sample CSV. Changes in Database Management do not affect these results.")
+    st.caption("Original CSV · SQLite edits do not change these charts.")
 
 if module == "Data Analysis":
     st.subheader("First 10 records")
@@ -196,11 +225,6 @@ if module == "Data Analysis":
     st.caption("Excellent: 80 and above. Good: 60 to below 80. Needs Improvement: below 60.")
 
 elif module == "Visualization":
-    st.subheader("Overall statistics (full CSV)")
-    a, b, c = st.columns(3)
-    a.metric("Overall average score", f"{df['Exam_Score'].mean():.2f}")
-    b.metric("Overall average attendance", f"{df['Attendance'].mean():.2f}%")
-    c.metric("Overall average study hours", f"{df['Hours_Studied'].mean():.2f}")
 
     st.sidebar.header("Filters")
     filtered = df
@@ -213,15 +237,46 @@ elif module == "Visualization":
         st.warning("No students match these filters. Select at least one value in each filter.")
         st.stop()
 
-    st.subheader("Selected students compared with the full dataset")
-    st.caption(f"{len(filtered):,} of {len(df):,} students match the filters. Deltas compare group averages.")
-    metrics = [("Exam score", "Exam_Score", "", "points"),
-               ("Attendance", "Attendance", "%", "pp"),
-               ("Study hours", "Hours_Studied", "", "hours")]
-    for area, (label, col, suffix, unit) in zip(st.columns(3), metrics):
-        mean = filtered[col].mean()
-        area.metric(label, f"{mean:.2f}{suffix}", f"{mean - df[col].mean():+.2f} {unit}", delta_color="off")
-    st.caption("Attendance differences use percentage points (pp). Group differences do not establish cause.")
+    st.markdown(f"**{len(filtered):,} of {len(df):,} students** · Change filters in the sidebar")
+    cards = []
+    for label, col, suffix, unit in [("Exam score", "Exam_Score", "", "pts"),
+                                     ("Attendance", "Attendance", "%", "pp"),
+                                     ("Study hours", "Hours_Studied", "", "h")]:
+        mean, overall = filtered[col].mean(), df[col].mean()
+        delta = round(mean - overall, 2)
+        comparison = f"{delta:+.2f} {unit}" if delta else "Same mean"
+        cards.append(f"<section><b>{label}</b><strong>{mean:.2f}{suffix}</strong>"
+                     f"<small>All {overall:.2f}{suffix}</small><small>{comparison}</small></section>")
+    st.html('<div class="cohort-grid">' + "".join(cards) + '</div>')
+    chart = st.radio("Measure", ["Scores", "Study time", "Attendance", "Performance bands"],
+                     horizontal=True, label_visibility="collapsed")
+    fig, ax = plt.subplots(figsize=(7.2, 3.6))
+    if chart == "Scores":
+        bins = np.linspace(df.Exam_Score.min(), df.Exam_Score.max() + 1, 19)
+        ax.hist(filtered.Exam_Score, bins=bins, color="#196f72", edgecolor="white")
+        if len(filtered) < len(df):
+            ax.axvline(df.Exam_Score.mean(), color="#842b4d", ls="--", lw=2, label="Full sample mean")
+        ax.axvline(filtered.Exam_Score.mean(), color="#172f49", lw=2, label="Selection mean")
+        ax.legend(frameon=False)
+        ax.set(xlabel="Exam score (points)", ylabel="Students")
+    elif chart == "Performance bands":
+        counts = filtered.Performance_Category.value_counts()
+        bars = ax.barh(counts.index, counts, color="#215886")
+        ax.bar_label(bars, padding=4)
+        ax.set_xlim(0, max(counts) * 1.2)
+        ax.set_xlabel("Students")
+    else:
+        field, label = ("Hours_Studied", "Study time (hours)") if chart == "Study time" else ("Attendance", "Attendance (%)")
+        ax.scatter(filtered[field], filtered.Exam_Score, color="#226284", alpha=.38, s=22, edgecolors="none")
+        ax.set(xlabel=label, ylabel="Exam score (points)")
+    ax.spines[["right", "top"]].set_visible(False)
+    ax.set_axisbelow(True)
+    ax.grid(axis="y", alpha=.18)
+    ax.tick_params(labelsize=12)
+    ax.xaxis.label.set_size(13)
+    ax.yaxis.label.set_size(13)
+    show_chart(fig)
+    st.caption("Differences compare averages with all students. Attendance uses percentage points (pp).")
     with st.expander("Compare and download group statistics"):
         group = st.selectbox("Group the selection by", ["Gender"] + MAIN_CHOICES,
                              format_func=lambda name: name.replace("_", " "))
@@ -232,50 +287,9 @@ elif module == "Visualization":
         st.dataframe(summary, hide_index=True)
         st.download_button("Download group summary", summary.to_csv(index=False).encode("utf-8-sig"),
                            file_name="student-groups.csv", mime="text/csv")
-    left, right = st.columns(2)
-
-    with left:
-        fig, ax = plt.subplots()
-        means = filtered.groupby("Gender")["Exam_Score"].mean()
-        bars = ax.bar(means.index, means.values, color=["#4C72B0", "#DD8452"])
-        ax.bar_label(bars, fmt="%.2f")
-        ax.set_title("Average Score by Gender")
-        ax.set_ylabel("Average exam score")
-        show_chart(fig)
-
-        fig, ax = plt.subplots()
-        ax.hist(filtered["Exam_Score"], bins=20, color="#55A868", edgecolor="white")
-        ax.set_title("Distribution of Exam Scores")
-        ax.set_xlabel("Exam score")
-        ax.set_ylabel("Students")
-        show_chart(fig)
-
-    with right:
-        fig, ax = plt.subplots()
-        counts = filtered["Performance_Category"].value_counts()
-        wedges, _ = ax.pie(counts.values, startangle=90)
-        ax.legend(wedges,
-                  [f"{n} ({v / counts.sum():.1%})" for n, v in counts.items()],
-                  loc="upper center", bbox_to_anchor=(0.5, 0.02))
-        ax.set_title("Performance Categories")
-        show_chart(fig)
-
-        fig, ax = plt.subplots()
-        ax.scatter(filtered["Hours_Studied"], filtered["Exam_Score"], alpha=0.3, s=10)
-        ax.set_title("Hours Studied vs Exam Score")
-        ax.set_xlabel("Hours studied")
-        ax.set_ylabel("Exam score")
-        show_chart(fig)
-
-    st.subheader("Average score by parental involvement (filtered)")
-    summary = filtered.groupby("Parental_Involvement")["Exam_Score"].agg(["count", "mean"]).round(2)
-    summary.columns = ["Students", "Average Score"]
-    st.dataframe(summary)
-
-    st.subheader("Factors linked with exam score (filtered)")
-    factors = filtered.select_dtypes("number").drop(columns="Study_Efficiency").corr()["Exam_Score"]
-    st.dataframe(factors.drop("Exam_Score").sort_values(ascending=False)
-                 .round(2).rename("Correlation"))
+    with st.expander("View chart data as a table"):
+        st.dataframe(filtered[["Exam_Score", "Hours_Studied", "Attendance", "Performance_Category"]],
+                     hide_index=True, width="stretch")
 
     st.download_button("Download filtered records",
                        filtered.to_csv(index=False),

@@ -20,3 +20,7 @@ Analysis and visualization always use the original CSV. Database Management edit
 ## Compare groups
 
 Open **Visualization** and choose filters in the sidebar. The selection cards compare the group's average score, attendance and study hours with the whole dataset. Expand **Compare and download group statistics** to change the grouping and save a CSV containing counts and averages plus the median exam score. Compare group sizes before interpreting differences.
+
+## Interface notes
+
+The charts are drawn from the included dataset. Bar heights represent student counts. The dashed line gives the full sample mean when a subgroup is selected.
