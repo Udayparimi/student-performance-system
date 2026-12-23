@@ -3,3 +3,6 @@ gatherUsageStats = false
 
 [client]
 showErrorDetails = "none"
+
+[server]
+fileWatcherType = "none"

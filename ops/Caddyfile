@@ -1,0 +1,37 @@
+{
+    admin off
+    persist_config off
+    auto_https disable_redirects
+    log {
+        output discard
+    }
+}
+
+{$SITE_ORIGIN} {
+    header {
+        -Server
+        Strict-Transport-Security "max-age=31536000"
+        X-Content-Type-Options nosniff
+        Referrer-Policy no-referrer
+        Permissions-Policy "camera=(), microphone=(), geolocation=()"
+        Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'"
+        >Cache-Control "private, no-store"
+    }
+    handle_errors {
+        header Cache-Control "private, no-store"
+        respond "Request could not be completed." {err.status_code}
+    }
+    @foreign {
+        header Origin *
+        not header Origin {$SITE_ORIGIN}
+    }
+    route {
+        respond @foreign 403
+        basic_auth {
+            operator {$OPERATOR_HASH}
+        }
+        request_header -Authorization
+        request_header -X-Operator-Key
+        reverse_proxy 127.0.0.1:{$WEB_PORT:8501}
+    }
+}

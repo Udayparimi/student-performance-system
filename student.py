@@ -4,6 +4,10 @@ from pathlib import Path
 import sqlite3
 from contextlib import closing
 
+import matplotlib
+
+# Render server-side without a GUI event loop across browser sessions.
+matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd

@@ -1,0 +1,17 @@
+[Unit]
+Description=Encrypted student-performance-system data snapshot
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=app-backup
+WorkingDirectory=/srv/student-performance-system
+EnvironmentFile=/etc/student-performance-system/backup.env
+ExecStart=/srv/student-performance-system/.venv/bin/python ops/backup.py create
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=full
+TimeoutStartSec=10min
