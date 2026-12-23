@@ -11,6 +11,8 @@ python -m streamlit run student.py
 
 Each session starts with a private, temporary copy of the sample dataset. For persistent storage on a trusted single-user computer, set `STUDENT_DB_PATH` to a private SQLite path outside the repository. Existing database files remain intact. Never enable shared storage on a public server because this teaching app has no access controls.
 
+Analysis and visualization always use the original CSV. Database Management edits a separate SQLite copy. Run `python -m unittest discover -s tests` to check isolated and explicitly shared sessions.
+
 ## Dataset
 
 `StudentPerformanceFactors.csv` matches [Student Performance Factors](https://doi.org/10.5281/zenodo.18338186), published by Yu Chao under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

@@ -155,6 +155,11 @@ create_database()
 
 module = st.sidebar.radio("Module", ["Data Analysis", "Visualization", "Database Management"])
 
+if module == "Database Management":
+    st.info("This practice database starts with a copy of the sample CSV. Edits only affect SQLite. The analysis and charts keep using the original CSV.")
+else:
+    st.caption("Source · Original sample CSV. Changes in Database Management do not affect these results.")
+
 if module == "Data Analysis":
     st.subheader("First 10 records")
     st.dataframe(raw.head(10))
