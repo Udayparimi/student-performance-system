@@ -2,3 +2,12 @@ __pycache__/
 .venv/
 student_performance.db
 student_performance.db-*
+.env
+.env.*
+.streamlit/secrets.toml
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*

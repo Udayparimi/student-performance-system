@@ -53,7 +53,7 @@ st.html("""
 [data-testid="stMetric"] {padding:14px 18px;border:1px solid #60859966;border-radius:14px;}
 [data-testid="stMetricValue"] {font-variant-numeric:tabular-nums;}
 @media(max-width:550px){.stMainBlockContainer{padding:4rem 1rem 3rem;}.student-head{padding:16px;}}
-@media(prefers-color-scheme:light){[data-testid="stCaptionContainer"] p {color:#4c6275;}}
+.scope-note {font-size:.9rem;line-height:1.5;color:var(--st-text-color,inherit);}
 .student-head{padding:14px 20px;display:flex;align-items:center;justify-content:space-between;gap:8px}
 .student-head h1{font:650 clamp(1.35rem,3vw,2rem)/1.2 system-ui;margin:0!important;padding:0!important}
 .student-head span{order:2;font-size:10px}
@@ -180,14 +180,14 @@ def show_chart(fig):
 
 create_database()
 
-module = st.sidebar.radio("Module", ["Data Analysis", "Visualization", "Database Management"])
+module = st.sidebar.radio("Module", ["Data Analysis", "Visualization", "Database Management"], index=1)
 
 if module == "Database Management":
     if not os.environ.get("STUDENT_DB_PATH"):
-        st.caption("Session only · Changes expire when you leave. Use sample data only.")
+        st.html('<div class="scope-note">Session only · Changes expire when you leave. Use sample data only.</div>')
     st.info("This practice database starts with a copy of the sample CSV. Edits only affect SQLite. The analysis and charts keep using the original CSV.")
 else:
-    st.caption("Original CSV · SQLite edits do not change these charts.")
+    st.html('<div class="scope-note">Original CSV · SQLite edits do not change these charts.</div>')
 
 if module == "Data Analysis":
     st.subheader("First 10 records")
@@ -276,7 +276,7 @@ elif module == "Visualization":
     ax.xaxis.label.set_size(13)
     ax.yaxis.label.set_size(13)
     show_chart(fig)
-    st.caption("Differences compare averages with all students. Attendance uses percentage points (pp).")
+    st.html('<div class="scope-note">Differences compare averages with all students. Attendance uses percentage points (pp).</div>')
     with st.expander("Compare and download group statistics"):
         group = st.selectbox("Group the selection by", ["Gender"] + MAIN_CHOICES,
                              format_func=lambda name: name.replace("_", " "))
